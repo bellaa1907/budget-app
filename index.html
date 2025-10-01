@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Budget App Multi-Pagina 💰</title>
+<style>
+body { font-family: Arial; background-color: #f2f2f2; margin:0; padding:0; text-align:center; }
+.container { max-width: 550px; margin: 20px auto; background-color: #fff; padding: 25px; border-radius: 12px; box-shadow: 2px 2px 15px rgba(0,0,0,0.25);}
+button { padding:10px 15px; margin:5px; border:none; border-radius:6px; background-color:#4CAF50; color:white; cursor:pointer; }
+button:hover { background-color:#45a049; }
+nav button { background-color:#2196F3; margin:2px;}
+nav button:hover { background-color:#1976D2;}
+.hidden { display:none; }
+input, select { padding:10px; margin:5px; font-size:1em; }
+ul { list-style:none; padding-left:0; max-height:300px; overflow-y:auto; margin-top:15px;}
+li { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #ddd; padding:5px; flex-wrap:wrap;}
+.guadagno{color:green;} .spesa{color:red;} .categoria, .fisso { font-style:italic; color:#555; margin-left:5px; font-size:0.9em; }
+.btn-cancella { background-color:#f44336; padding:5px 8px; border-radius:4px; font-size:0.9em;}
+.btn-cancella:hover { background-color:#e53935; }
+.totale { font-weight:bold; font-size:1.5em; margin-top:15px;}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Budget App Multi-Pagina 💰</h1>
+    <nav>
+        <button onclick="mostraPagina('dashboard')">Dashboard</button>
+        <button onclick="mostraPagina('aggiungi')">Aggiungi Operazione</button>
+        <button onclick="mostraPagina('lista')">Lista Operazioni</button>
+    </nav>
+
+    <!-- Dashboard -->
+    <div id="dashboard">
+        <div class="totale">Totale: <span id="totaleDash">0</span> €</div>
+        <button onclick="mostraPagina('lista')">Vai alla lista</button>
+    </div>
+
+    <!-- Aggiungi Operazione -->
+    <div id="aggiungi" class="hidden">
+        <div>
+            <input type="text" id="descrizione" placeholder="Descrizione (opzionale)">
+            <input type="number" id="importo" placeholder="Importo">
+            <select id="tipo">
+                <option value="guadagno">Guadagno</option>
+                <option value="spesa">Spesa</option>
+            </select>
+            <select id="categoria">
+                <option value="Cibo">Cibo</option>
+                <option value="Trasporti">Trasporti</option>
+                <option value="Svago">Svago</option>
+                <option value="Lavoro">Lavoro</option>
+                <option value="Altro">Altro</option>
+            </select>
+            <label><input type="checkbox" id="fisso"> Fisso</label>
+            <button id="aggiungiBtn">Aggiungi</button>
+        </div>
+    </div>
+
+    <!-- Lista Operazioni -->
+    <div id="lista" class="hidden">
+        <ul id="listaOperazioni"></ul>
+        <button id="cancellaTuttoBtn">Cancella Tutto</button>
+    </div>
+</div>
+
+<script>
+const dashboard = document.getElementById('dashboard');
+const aggiungiPage = document.getElementById('aggiungi');
+const listaPage = document.getElementById('lista');
+
+function mostraPagina(pagina){
+    dashboard.classList.add('hidden');
+    aggiungiPage.classList.add('hidden');
+    listaPage.classList.add('hidden');
+    if(pagina==='dashboard') dashboard.classList.remove('hidden');
+    if(pagina==='aggiungi') aggiungiPage.classList.remove('hidden');
+    if(pagina==='lista') listaPage.classList.remove('hidden');
+}
+
+// Dati
+const descrizioneInput = document.getElementById('descrizione');
+const importoInput = document.getElementById('importo');
+const tipoSelect = document.getElementById('tipo');
+const categoriaSelect = document.getElementById('categoria');
+const fissoCheckbox = document.getElementById('fisso');
+const aggiungiBtn = document.getElementById('aggiungiBtn');
+const listaOperazioni = document.getElementById('listaOperazioni');
+const cancellaTuttoBtn = document.getElementById('cancellaTuttoBtn');
+const totaleDash = document.getElementById('totaleDash');
+
+let operazioni = JSON.parse(localStorage.getItem('operazioni')) || [];
+let totale = parseFloat(localStorage.getItem('totale')) || 0;
+
+function aggiornaLista(){
+    listaOperazioni.innerHTML='';
+    operazioni.forEach((op,index)=>{
+        const li = document.createElement('li');
+        li.className = op.tipo;
+        li.innerHTML = `
+        <span>${op.descrizione||"(nessuna descrizione)"} - ${op.tipo==='guadagno'?'+':'-'}${op.importo.toFixed(2)} €
+        <span class="categoria">[${op.categoria}]</span> ${op.fisso?'<span class="fisso">[Fisso]</span>':''}</span>
+        <button class="btn-cancella" onclick="cancellaOperazione(${index})">X</button>`;
+        listaOperazioni.appendChild(li);
+    });
+    totaleDash.textContent = totale.toFixed(2);
+    totaleDash.style.color = totale<0?'red':'green';
+}
+
+function cancellaOperazione(index){
+    const op=operazioni[index];
+    if(op.tipo==='guadagno') totale -= op.importo;
+    else totale += op.importo;
+    operazioni.splice(index,1);
+    salvaDati();
+    aggiornaLista();
+}
+
+function salvaDati(){
+    localStorage.setItem('operazioni',JSON.stringify(operazioni));
+    localStorage.setItem('totale',totale);
+}
+
+aggiornaLista();
+
+aggiungiBtn.addEventListener('click',()=>{
+    const descrizione = descrizioneInput.value.trim();
+    const importo = parseFloat(importoInput.value);
+    const tipo = tipoSelect.value;
+    const categoria = categoriaSelect.value;
+    const fisso = fissoCheckbox.checked;
+    if(isNaN(importo)||importo<=0){ alert('Inserisci un importo valido maggiore di 0'); return; }
+    if(tipo==='guadagno') totale+=importo; else totale-=importo;
+    operazioni.push({descrizione,importo,tipo,categoria,fisso});
+    salvaDati();
+    aggiornaLista();
+    descrizioneInput.value=''; importoInput.value=''; fissoCheckbox.checked=false;
+});
+
+cancellaTuttoBtn.addEventListener('click',()=>{
+    if(confirm('Sei sicuro di cancellare tutte le operazioni?')){
+        operazioni=[]; totale=0;
+        salvaDati(); aggiornaLista();
+    }
+});
+</script>
+</body>
+</html>
